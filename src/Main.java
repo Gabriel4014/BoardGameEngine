@@ -13,6 +13,7 @@ public class Main {
         );
 
         jogoDaVelha.initialize();
+        jogoDaVelha.run();
 
     }
 
