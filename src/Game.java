@@ -1,5 +1,15 @@
+import core.Board;
+import core.Piece;
+import core.Player;
+import rules.PlacementRules;
+import rules.WinningRules;
+import turns.Turn;
+import turns.TurnManager;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Scanner;
 
 public class Game {
 
@@ -18,6 +28,7 @@ public class Game {
     public Board board;
     public TurnManager turnManager;
     public List<Player> players;
+    public PlacementRules placementRules;
     public WinningRules winningRules;
 
     public Game(
@@ -41,10 +52,6 @@ public class Game {
         this.numPlayers = numPlayers;
         this.players = new ArrayList<>();
 
-    }
-
-    public void initialize() {
-
         // instancia o tabuleiro
         this.board = new Board(this.boardRows, this.boardCols);
 
@@ -54,40 +61,69 @@ public class Game {
             this.players.add(new Player("Jogador " + i, i));
         }
 
-        System.out.println(gameName + " inicializado");
-        board.printBoard();
+        // instancia o gerenciador de turnos
+        this.turnManager = new TurnManager(this.players);
+
+        // Validadores de regra
+        this.placementRules = new PlacementRules(this.board);
+        this.winningRules = new WinningRules(this.board);
 
     }
 
     public void run() {
-        System.out.println("+++ TESTE +++");
 
-        // teste com simbolos jogo da velha
-        char[] testSymbols = {'X', 'O'};
+        Scanner scanner = new Scanner(System.in);
+        boolean gameFinished = false;
 
-        int row = 0;
-        int col = 0;
+        System.out.println("INICIANDO " + gameName.toUpperCase());
 
-        for (int i = 0; i < players.size(); i++) {
-            Player player = players.get(i);
+        char[] playerSymbols = {'X', 'O'};
 
-            char symbol = testSymbols[i % testSymbols.length];
-            Piece piece = new Piece(symbol, player);
-
-            System.out.println();
-
-            System.out.println(player.getName() + " coloca '" + symbol + "' em (" + row + ", " + col + ")");
-            board.placePiece(row, col, piece);
+        while (!gameFinished) {
             board.printBoard();
 
-            col++;
-            if (col >= boardCols) {
-                col = 0;
-                row++;
-                if (row >= boardRows) {
-                    row = 0;
+            // mapeamento de simbolos dos jogadores
+            Player curPlayer = turnManager.getCurrentPlayer();
+            char curSymbol = playerSymbols[(curPlayer.getId() - 1) % playerSymbols.length];
+
+            System.out.println(" - Turno de " + curPlayer.getName() + " ( " + curSymbol + " )");
+
+            int row = -1;
+            int col = -1;
+            boolean validMove = false;
+
+            // Loop de leitura até o jogador digitar coordenadas válidas
+            while (!validMove) {
+                try {
+                    System.out.print("Informe a linha (1 a " + boardRows + "): ");
+                    row = scanner.nextInt() - 1;
+
+                    System.out.print("Informe a coluna (1 a " + boardCols + "): ");
+                    col = scanner.nextInt() - 1;
+
+                    if (placementRules.isValidMove(row, col)) {
+                        validMove = true;
+                    }
+                } catch (Exception e) {
+                    System.out.println("-> Entrada inválida! Digite apenas números inteiros.");
+                    scanner.nextLine(); // Limpa o buffer do scanner em caso de entrada não numéricas
                 }
             }
+
+            // posicionamento da peca
+            Piece piece = new Piece(curSymbol, curPlayer);
+            board.placePiece(row, col, piece);
+
+            // verificacao de vitoria
+            if (winningRules.checkWin(row, col)) {
+                board.printBoard();
+                System.out.println("\n\nPARABENS " + curPlayer.getName() + "!");
+                System.out.println("Voce venceu o jogo!!!");
+                gameFinished = true;
+            } else if (winningRules.checkDraw()) {
+                board.printBoard();
+                System.out.println("Deu velha...");
+            } else turnManager.nextTurn();
 
         }
 

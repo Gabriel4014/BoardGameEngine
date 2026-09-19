@@ -1,7 +1,9 @@
+package core;
+
 public class Board {
 
-    public final int rows;
-    public final int cols;
+    private final int rows;
+    private final int cols;
 
     public Piece[][] grid;
 
@@ -12,6 +14,14 @@ public class Board {
 
         this.grid = new Piece[rows][cols];
 
+    }
+
+    public int getCols() {
+        return cols;
+    }
+
+    public int getRows() {
+        return rows;
     }
 
     // Verifica se a existe algo em determinada posicao do tabuleiro
@@ -26,12 +36,33 @@ public class Board {
         return (row >= 0 && row < this.rows && col >= 0 && col < this.cols);
     }
 
+    // Verifica se o tabuleiro está completamente preenchido
+    public boolean isFull() {
+
+        for (int r = 0; r < this.rows; r++) {
+            for (int c = 0; c < this.cols; c++) {
+                if (grid[r][c] == null) return false;
+            }
+        }
+
+        return true;
+
+    }
+
     // Verifica se consegue posicionar e depois adiciona peça a determinada posicao
     public boolean placePiece(int row, int col, Piece piece) {
         if (!isPositionEmpty(row, col)) return false;
 
         grid[row][col] = piece;
         return true;
+    }
+
+    // Retorna peca na posicao (row, col)
+    public Piece getPositionPiece(int row, int col) {
+        if (!isValidPosition(row, col)) {
+            return null;
+        }
+        return grid[row][col];
     }
 
     // Printa o tabuleiro no terminal

@@ -1,3 +1,5 @@
+package core;
+
 public class Piece {
 
     private final char symbol;
