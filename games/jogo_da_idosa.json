@@ -1,0 +1,18 @@
+{
+  "game": "Jogo da Idosa",
+  "board": {
+    "rows": 6,
+    "columns": 6
+  },
+  "players": {
+    "count": 3,
+    "symbols": ["X", "O", "A"]
+  },
+  "rules": {
+    "placement": "EMPTY_POSITION",
+    "winCondition": {
+      "type": "ALIGNMENT",
+      "quantity": 4
+    }
+  }
+}
