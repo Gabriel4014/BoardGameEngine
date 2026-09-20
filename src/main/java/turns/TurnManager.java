@@ -1,8 +1,8 @@
 package turns;
 
-import java.util.List;
-
 import core.Player;
+
+import java.util.List;
 
 public class TurnManager {
 

@@ -3,11 +3,7 @@ package config;
 import core.Board;
 import core.Game;
 import core.Player;
-import rules.AlignmentWinCondition;
-import rules.EmptyPositionPlacementRule;
-import rules.GravityPlacementRule;
-import rules.PlacementRule;
-import rules.WinCondition;
+import rules.*;
 import turns.TurnManager;
 
 import java.util.ArrayList;
