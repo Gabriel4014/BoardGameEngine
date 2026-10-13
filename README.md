@@ -19,7 +19,7 @@ Os arquivos ficam na pasta `games/`:
 **Pré-requisitos:** JDK 17 ou superior e Maven. O Gson (2.10.1) é baixado automaticamente pelo Maven.
 
 ```bash
-git clone <URL-DO-REPOSITORIO>
+git clone https://github.com/Gabriel4014/BoardGameEngine.git
 cd <pasta-do-repositorio>
 git checkout check2
 
