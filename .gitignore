@@ -7,6 +7,8 @@ out/
 *.iml
 .junie/
 
+#bundle
+boardgame.bundle
 ### Maven ###
 target/
 ### Eclipse ###
