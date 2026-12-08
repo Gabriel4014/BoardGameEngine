@@ -56,7 +56,6 @@ public class Game {
         this.board = new Board(this.boardRows, this.boardCols);
 
         // cria os jogadores
-        this.players.clear();
         for (int i = 1; i <= numPlayers; i ++) {
             this.players.add(new Player("Jogador " + i, i));
         }
@@ -123,6 +122,7 @@ public class Game {
             } else if (winningRules.checkDraw()) {
                 board.printBoard();
                 System.out.println("Deu velha...");
+                gameFinished = true;
             } else turnManager.nextTurn();
 
         }

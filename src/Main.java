@@ -4,7 +4,7 @@ public class Main {
 
         Game jogoDaVelha = new Game(
             "JogoDaVelha",
-            "Connect3",
+            "Align",
                 "freePlacement",
                 "X-O",
                 3,

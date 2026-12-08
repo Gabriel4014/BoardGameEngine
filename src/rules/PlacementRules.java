@@ -13,7 +13,7 @@ public class PlacementRules extends Rules {
             System.out.println("-> jogada invalida. Posicao fora do tabuleiro");
             return false;
         }
-        if (!board.isPositionEmpty(row, col)) {
+        if (board.isPositionNotEmpty(row, col)) {
             System.out.println("-> Jogada invalida. A posicao (" + (row+1) + ", " + (col+1) + ") esta ocupada");
             return false;
         }

@@ -25,10 +25,10 @@ public class Board {
     }
 
     // Verifica se a existe algo em determinada posicao do tabuleiro
-    public boolean isPositionEmpty(int row, int col) {
+    public boolean isPositionNotEmpty(int row, int col) {
         if (!isValidPosition(row, col))
-            return false;
-        return (grid[row][col] == null);
+            return true;
+        return (grid[row][col] != null);
     }
 
     // Verifica se a posicao é valida dentro dos limites do tabuleiro
@@ -51,7 +51,7 @@ public class Board {
 
     // Verifica se consegue posicionar e depois adiciona peça a determinada posicao
     public boolean placePiece(int row, int col, Piece piece) {
-        if (!isPositionEmpty(row, col)) return false;
+        if (isPositionNotEmpty(row, col)) return false;
 
         grid[row][col] = piece;
         return true;
@@ -68,6 +68,13 @@ public class Board {
     // Printa o tabuleiro no terminal
     public void printBoard() {
 
+        System.out.print("  ");
+        for (int col = 0; col < cols; col++) {
+            System.out.print(col+1);
+            if (col < cols - 1) System.out.print(" | ");
+        }
+        System.out.println();
+
         for (int r = 0; r < rows; r ++) {
             System.out.print((r + 1) + " ");
             for (int c = 0; c < cols; c++) {
@@ -79,7 +86,8 @@ public class Board {
             }
             System.out.println();
             if (r < rows - 1) {
-                System.out.println("  ---------");
+                System.out.print("  ");
+                System.out.println("---".repeat(cols+1));
             }
         }
 
