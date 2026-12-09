@@ -1,13 +1,34 @@
 package core;
 
+import exceptions.InvalidMoveException;
+import exceptions.InvalidPositionException;
+
+/**
+ * Representa o tabuleiro bidimensional da partida.
+ *
+ * O estado interno da grade ({@code grid}) fica encapsulado para impedir
+ * manipulações diretas que burlem as regras da Engine; alterações passam
+ * por operações explícitas e validadas.
+ */
 public class Board {
 
     private final int rows;
     private final int cols;
 
-    public Piece[][] grid;
+    // Encapsulado: só a própria Board pode mexer na grade diretamente.
+    // Qualquer alteração externa passa por placePiece(), que respeita as regras.
+    private final Piece[][] grid;
 
+    /**
+     * Cria um tabuleiro com dimensões estritamente positivas.
+     *
+     * @param rows quantidade de linhas (>= 1)
+     * @param cols quantidade de colunas (>= 1)
+     */
     public Board(int rows, int cols) {
+        if (rows <= 0 || cols <= 0) {
+            throw new IllegalArgumentException("As dimensões do tabuleiro devem ser maiores que zero.");
+        }
 
         this.rows = rows;
         this.cols = cols;
@@ -24,19 +45,26 @@ public class Board {
         return rows;
     }
 
-    // Verifica se a existe algo em determinada posicao do tabuleiro
-    public boolean isPositionNotEmpty(int row, int col) {
-        if (!isValidPosition(row, col))
-            return true;
-        return (grid[row][col] != null);
+    /**
+     * Verifica se a posição está dentro dos limites do tabuleiro e sem peça.
+     */
+    public boolean isPositionEmpty(int row, int col) {
+        if (!isValidPosition(row, col)) {
+            return false;
+        }
+        return grid[row][col] == null;
     }
 
-    // Verifica se a posicao é valida dentro dos limites do tabuleiro
+    /**
+     * Verifica se os índices (base 0) pertencem aos limites válidos do tabuleiro.
+     */
     public boolean isValidPosition(int row, int col) {
-        return (row >= 0 && row < this.rows && col >= 0 && col < this.cols);
+        return row >= 0 && row < this.rows && col >= 0 && col < this.cols;
     }
 
-    // Verifica se o tabuleiro está completamente preenchido
+    /**
+     * Verifica se todas as posições da grade contêm alguma peça.
+     */
     public boolean isFull() {
 
         for (int r = 0; r < this.rows; r++) {
@@ -49,15 +77,31 @@ public class Board {
 
     }
 
-    // Verifica se consegue posicionar e depois adiciona peça a determinada posicao
-    public boolean placePiece(int row, int col, Piece piece) {
-        if (isPositionNotEmpty(row, col)) return false;
+    /**
+     * Posiciona uma peça em {@code (row, col)} garantindo que a coordenada
+     * seja válida e que o espaço esteja livre.
+     *
+     * @throws InvalidMoveException se a posição for inválida ou já estiver ocupada
+     */
+    public void placePiece(int row, int col, Piece piece) throws InvalidMoveException {
+        if (piece == null) {
+            throw new IllegalArgumentException("A peça a ser posicionada não pode ser nula.");
+        }
+        if (!isValidPosition(row, col)) {
+            throw new InvalidPositionException("Posição (" + (row + 1) + ", " + (col + 1) + ") está fora do tabuleiro.");
+        }
+        if (grid[row][col] != null) {
+            throw new InvalidMoveException("A posição (" + (row + 1) + ", " + (col + 1) + ") já está ocupada.");
+        }
 
         grid[row][col] = piece;
         return true;
     }
 
-    // Retorna peca na posicao (row, col)
+    /**
+     * Retorna a peça presente em {@code (row, col)}, ou {@code null} se estiver vazia
+     * ou fora dos limites.
+     */
     public Piece getPositionPiece(int row, int col) {
         if (!isValidPosition(row, col)) {
             return null;
@@ -65,17 +109,13 @@ public class Board {
         return grid[row][col];
     }
 
-    // Printa o tabuleiro no terminal
+    /**
+     * Exibe o estado atual do tabuleiro formatado no terminal.
+     */
     public void printBoard() {
+        printColumnHeader();
 
-        System.out.print("  ");
-        for (int col = 0; col < cols; col++) {
-            System.out.print(col+1);
-            if (col < cols - 1) System.out.print(" | ");
-        }
-        System.out.println();
-
-        for (int r = 0; r < rows; r ++) {
+        for (int r = 0; r < rows; r++) {
             System.out.print((r + 1) + " ");
             for (int c = 0; c < cols; c++) {
                 Piece p = grid[r][c];
@@ -86,13 +126,24 @@ public class Board {
             }
             System.out.println();
             if (r < rows - 1) {
-                System.out.print("  ");
-                System.out.println("---".repeat(cols+1));
+                System.out.println("  " + "-".repeat(cols * 4 - 1));
+            }
+        }
+
+        System.out.println();
+    }
+
+    // Imprime o cabeçalho numérico das colunas (base 1 para o jogador)
+    private void printColumnHeader() {
+        System.out.print("  ");
+        for (int c = 0; c < cols; c++) {
+            System.out.print(c + 1);
+            if (c < cols - 1) {
+                System.out.print("   ");
             }
         }
 
         System.out.println();
 
     }
-
 }
