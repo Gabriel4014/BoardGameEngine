@@ -22,10 +22,14 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 public class BoardGameFrame extends JFrame implements GameView {
+
+    private static final class GameRestartedException extends RuntimeException {
+    }
 
     private final JComboBox<String> gameSelector = new JComboBox<>();
     private final JButton startButton = new JButton("Iniciar / Reiniciar");
@@ -141,8 +145,19 @@ public class BoardGameFrame extends JFrame implements GameView {
             GameConfig config = loader.load(configPath);
             Game game = GameFactory.create(config, this);
 
-            Thread gameThread = new Thread(game::run, "GameEngine-Thread");
+            Thread gameThread = new Thread(() -> {
+                try {
+                    game.run();
+                } catch (GameRestartedException ignored) {
+                    // Encerramento intencional ao reiniciar ou trocar de jogo
+                }
+            }, "GameEngine-Thread");
             gameThread.setDaemon(true);
+            gameThread.setUncaughtExceptionHandler((t, e) -> {
+                if (!(e instanceof GameRestartedException)) {
+                    e.printStackTrace();
+                }
+            });
             gameThread.start();
         } catch (InvalidConfigurationException ex) {
             boardPanel.removeAll();
@@ -351,8 +366,10 @@ public class BoardGameFrame extends JFrame implements GameView {
 
         try {
             return future.get();
+        } catch (CancellationException | InterruptedException ex) {
+            throw new GameRestartedException();
         } catch (Exception ex) {
-            throw new RuntimeException("Jogada interrompida.", ex);
+            throw new RuntimeException("Erro ao aguardar jogada.", ex);
         }
     }
 }

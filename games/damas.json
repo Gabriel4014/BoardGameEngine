@@ -8,7 +8,8 @@
   ],
   "rules": {
     "placement": "DIAGONAL",
-    "winCondition": { "type": "ALIGNMENT", "quantity": 8 },
-    "drawCondition": "NONE"
+    "winCondition": "NO_PIECES_LEFT",
+    "drawCondition": "NONE",
+    "turns": "EXTRA_TURN_ON_CAPTURE"
   }
 }

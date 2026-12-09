@@ -9,13 +9,14 @@ import core.Player;
 import core.Position;
 import exceptions.InvalidConfigurationException;
 import rules.AlignmentWinCondition;
+import rules.DiagonalMoveRule;
 import rules.DrawCondition;
 import rules.EmptyPositionMoveRule;
 import rules.GravityMoveRule;
 import rules.MoveRule;
+import rules.NoPiecesWinCondition;
 import rules.WinCondition;
 import turns.TurnManager;
-import rules.DiagonalMoveRule;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,10 +29,6 @@ import java.util.function.BiPredicate;
  * Fábrica responsável por traduzir os dados de {@link GameConfig} nos objetos
  * concretos que compõem a partida, validando os parâmetros de cada regra
  * durante a montagem.
- *
- * Ponto central de extensibilidade: para adicionar uma nova regra, implemente
- * a interface correspondente e acrescente uma entrada no mapa abaixo, sem
- * alterar {@link Game}, {@link GameLoader} ou {@link GameConfig}.
  */
 public class GameFactory {
 
@@ -48,7 +45,8 @@ public class GameFactory {
     );
 
     private static final Map<String, RuleBuilder<WinCondition>> WIN_CONDITIONS = Map.of(
-            "ALIGNMENT", GameFactory::buildAlignment
+            "ALIGNMENT", GameFactory::buildAlignment,
+            "NO_PIECES_LEFT", (cfg, board) -> new NoPiecesWinCondition()
     );
 
     private static final Map<String, RuleBuilder<DrawCondition>> DRAW_CONDITIONS = Map.of(
