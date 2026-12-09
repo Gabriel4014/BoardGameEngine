@@ -1,6 +1,7 @@
 package rules;
 
 import core.Board;
+import core.Move;
 import core.Piece;
 import core.Position;
 
@@ -20,17 +21,23 @@ public class AlignmentWinCondition implements WinCondition {
     }
 
     @Override
-    public boolean isGameWon(Board board, Position lastMove, Piece lastPiece) {
-        if (board == null || lastMove == null || lastPiece == null) {
+    public boolean isGameWon(Board board, Move lastMove) {
+        if (board == null || lastMove == null) {
+            return false;
+        }
+
+        Position last = lastMove.getDestination();
+        Piece lastPiece = board.getPositionPiece(last.getRow(), last.getCol());
+        if (lastPiece == null) {
             return false;
         }
 
         char symbol = lastPiece.getSymbol();
 
-        return hasAlignmentInAxis(board, lastMove, symbol, 0, 1)    // horizontal
-                || hasAlignmentInAxis(board, lastMove, symbol, 1, 0)  // vertical
-                || hasAlignmentInAxis(board, lastMove, symbol, 1, 1)  // diagonal principal (\)
-                || hasAlignmentInAxis(board, lastMove, symbol, 1, -1); // diagonal secundária (/)
+        return hasAlignmentInAxis(board, last, symbol, 0, 1)    // horizontal
+                || hasAlignmentInAxis(board, last, symbol, 1, 0)  // vertical
+                || hasAlignmentInAxis(board, last, symbol, 1, 1)  // diagonal principal (\)
+                || hasAlignmentInAxis(board, last, symbol, 1, -1); // diagonal secundária (/)
     }
 
     private boolean hasAlignmentInAxis(Board board, Position last, char symbol, int rowStep, int colStep) {

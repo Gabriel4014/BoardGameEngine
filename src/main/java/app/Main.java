@@ -5,6 +5,7 @@ import config.GameFactory;
 import config.GameLoader;
 import core.Game;
 import exceptions.InvalidConfigurationException;
+import ui.ConsoleView;
 
 import java.io.IOException;
 import java.io.PrintStream;
@@ -39,7 +40,7 @@ public class Main {
             GameLoader loader = new GameLoader();
             GameConfig config = loader.load(configPath);
 
-            Game game = GameFactory.create(config, scanner);
+            Game game = GameFactory.create(config, new ConsoleView(System.out, scanner));
             game.run();
 
         } catch (InvalidConfigurationException e) {

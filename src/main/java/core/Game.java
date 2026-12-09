@@ -1,103 +1,83 @@
 package core;
 
 import exceptions.InvalidMoveException;
-import rules.PlacementRule;
+import rules.DrawCondition;
+import rules.MoveRule;
 import rules.WinCondition;
 import turns.TurnManager;
 
-import java.util.InputMismatchException;
-import java.util.List;
 import java.util.Objects;
-import java.util.Scanner;
 
 /**
  * Orquestra o ciclo de vida de uma partida de tabuleiro.
  *
- * Não conhece regras concretas nem nomes de jogos específicos: toda a lógica
- * variável é delegada às abstrações {@link PlacementRule} e {@link WinCondition},
- * garantindo polimorfismo e permitindo executar novos jogos sem alterar esta classe.
+ * Não conhece regras concretas, nomes de jogos específicos nem a forma de
+ * interação com o usuário: a lógica variável é delegada a {@link MoveRule},
+ * {@link WinCondition}, {@link DrawCondition} e à política do {@link TurnManager},
+ * a entrada e a saída a {@link GameView}, e as alterações no tabuleiro
+ * acontecem apenas via {@link Move#apply(Board)}.
  */
 public class Game {
 
     private final String name;
     private final Board board;
-    private final List<Player> players;
     private final TurnManager turnManager;
-    private final PlacementRule placementRule;
+    private final MoveRule moveRule;
     private final WinCondition winCondition;
-    private final Scanner scanner;
+    private final DrawCondition drawCondition;
+    private final GameView view;
 
     public Game(String name,
                 Board board,
-                List<Player> players,
                 TurnManager turnManager,
-                PlacementRule placementRule,
+                MoveRule moveRule,
                 WinCondition winCondition,
-                Scanner scanner) {
+                DrawCondition drawCondition,
+                GameView view) {
         this.name = Objects.requireNonNull(name, "O nome do jogo não pode ser nulo.");
         this.board = Objects.requireNonNull(board, "O tabuleiro não pode ser nulo.");
-        this.players = List.copyOf(Objects.requireNonNull(players, "A lista de jogadores não pode ser nula."));
         this.turnManager = Objects.requireNonNull(turnManager, "O gerenciador de turnos não pode ser nulo.");
-        this.placementRule = Objects.requireNonNull(placementRule, "A regra de posicionamento não pode ser nula.");
+        this.moveRule = Objects.requireNonNull(moveRule, "A regra de jogada não pode ser nula.");
         this.winCondition = Objects.requireNonNull(winCondition, "A condição de vitória não pode ser nula.");
-        this.scanner = Objects.requireNonNull(scanner, "O Scanner de entrada não pode ser nulo.");
+        this.drawCondition = Objects.requireNonNull(drawCondition, "A condição de empate não pode ser nula.");
+        this.view = Objects.requireNonNull(view, "A view não pode ser nula.");
     }
 
     public void run() {
         boolean gameFinished = false;
 
-        System.out.println("INICIANDO: " + name.toUpperCase() + "\n");
+        view.showGameStart(name);
 
         while (!gameFinished) {
-            board.printBoard();
+            view.showBoard(board);
 
             Player curPlayer = turnManager.getCurrentPlayer();
-            System.out.println("Turno " + turnManager.getTurnCount()
-                    + " - " + curPlayer.getName() + " (" + curPlayer.getSymbol() + ")");
+            view.showTurn(turnManager.getTurnCount(), curPlayer);
 
-            Position target = readValidMove();
+            Move move = readValidMove(curPlayer);
+            move.apply(board);
 
-            Piece piece = new Piece(curPlayer.getSymbol(), curPlayer);
-            try {
-                board.placePiece(target.getRow(), target.getCol(), piece);
-            } catch (InvalidMoveException e) {
-                throw new IllegalStateException("Falha interna ao posicionar jogada já validada: " + e.getMessage(), e);
-            }
-
-            if (winCondition.isGameWon(board, target, piece)) {
-                board.printBoard();
-                System.out.println("PARABÉNS " + curPlayer.getName() + " (" + curPlayer.getSymbol() + ")!");
-                System.out.println("Você venceu a partida!");
+            if (winCondition.isGameWon(board, move)) {
+                view.showBoard(board);
+                view.showVictory(curPlayer);
                 gameFinished = true;
-            } else if (board.isFull()) {
-                board.printBoard();
-                System.out.println("Empate! O tabuleiro ficou completamente preenchido.");
+            } else if (drawCondition.isDraw(board, move)) {
+                view.showBoard(board);
+                view.showDraw();
                 gameFinished = true;
             } else {
-                turnManager.nextTurn();
+                turnManager.endTurn(board, move);
             }
         }
     }
 
-    private Position readValidMove() {
+    private Move readValidMove(Player player) {
         while (true) {
             try {
-                int row = -1;
-                if (placementRule.requiresRowInput()) {
-                    System.out.print("Informe a linha (1 a " + board.getRows() + "): ");
-                    row = scanner.nextInt() - 1;
-                }
-
-                System.out.print("Informe a coluna (1 a " + board.getCols() + "): ");
-                int col = scanner.nextInt() - 1;
-
-                return placementRule.resolveMove(board, row, col);
-
+                MoveRequest request = view.askMove(board, moveRule.inputType());
+                return moveRule.resolve(board, player, request);
             } catch (InvalidMoveException e) {
-                System.out.println("-> " + e.getMessage());
-            } catch (InputMismatchException e) {
-                System.out.println("-> Entrada inválida! Digite apenas números inteiros.");
-                scanner.nextLine();
+                view.showError(e.getMessage());
             }
         }
     }

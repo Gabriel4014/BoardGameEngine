@@ -13,6 +13,8 @@
     "winCondition": {
       "type": "ALIGNMENT",
       "quantity": 3
-    }
+    },
+    "drawCondition": "BOARD_FULL",
+    "turns": "ROUND_ROBIN"
   }
 }

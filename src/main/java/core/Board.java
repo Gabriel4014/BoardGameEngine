@@ -1,11 +1,7 @@
 package core;
 
-import exceptions.InvalidMoveException;
-import exceptions.InvalidPositionException;
-
 /**
  * Representa o tabuleiro bidimensional da partida.
- *
  * O estado interno da grade ({@code grid}) fica encapsulado para impedir
  * manipulações diretas que burlem as regras da Engine; alterações passam
  * por operações explícitas e validadas.
@@ -55,18 +51,52 @@ public class Board {
         return true;
     }
 
-    public void placePiece(int row, int col, Piece piece) throws InvalidMoveException {
-        if (piece == null) {
-            throw new IllegalArgumentException("A peça a ser posicionada não pode ser nula.");
-        }
-        if (!isValidPosition(row, col)) {
-            throw new InvalidPositionException("Posição (" + (row + 1) + ", " + (col + 1) + ") está fora do tabuleiro.");
-        }
-        if (grid[row][col] != null) {
-            throw new InvalidMoveException("A posição (" + (row + 1) + ", " + (col + 1) + ") já está ocupada.");
-        }
+    // Mutadores package-private: só classes de 'core' (as BoardAction) os alcançam.
+    // As regras já validaram a jogada, então falhas aqui indicam erro de programação.
 
-        grid[row][col] = piece;
+    void place(Position at, Piece piece) {
+        requireInside(at);
+        if (grid[at.getRow()][at.getCol()] != null) {
+            throw new IllegalStateException("Posição " + at + " já está ocupada.");
+        }
+        grid[at.getRow()][at.getCol()] = piece;
+    }
+
+    void remove(Position at) {
+        requireInside(at);
+        if (grid[at.getRow()][at.getCol()] == null) {
+            throw new IllegalStateException("Não há peça em " + at + " para remover.");
+        }
+        grid[at.getRow()][at.getCol()] = null;
+    }
+
+    void relocate(Position from, Position to) {
+        requireInside(from);
+        requireInside(to);
+        Piece piece = grid[from.getRow()][from.getCol()];
+        if (piece == null) {
+            throw new IllegalStateException("Não há peça em " + from + " para mover.");
+        }
+        if (grid[to.getRow()][to.getCol()] != null) {
+            throw new IllegalStateException("Posição " + to + " já está ocupada.");
+        }
+        grid[from.getRow()][from.getCol()] = null;
+        grid[to.getRow()][to.getCol()] = piece;
+    }
+
+    private void requireInside(Position p) {
+        if (!isValidPosition(p.getRow(), p.getCol())) {
+            throw new IllegalStateException("Posição " + p + " fora do tabuleiro.");
+        }
+    }
+
+    void promote(Position at) {
+        requireInside(at);
+        Piece piece = grid[at.getRow()][at.getCol()];
+        if (piece == null) {
+            throw new IllegalStateException("Não há peça em " + at + " para promover.");
+        }
+        grid[at.getRow()][at.getCol()] = piece.promoted();
     }
 
     public Piece getPositionPiece(int row, int col) {
@@ -76,35 +106,4 @@ public class Board {
         return grid[row][col];
     }
 
-    public void printBoard() {
-        printColumnHeader();
-
-        for (int r = 0; r < rows; r++) {
-            System.out.print((r + 1) + " ");
-            for (int c = 0; c < cols; c++) {
-                Piece p = grid[r][c];
-                System.out.print(p == null ? " " : p.getSymbol());
-                if (c < cols - 1) {
-                    System.out.print(" | ");
-                }
-            }
-            System.out.println();
-            if (r < rows - 1) {
-                System.out.println("  " + "-".repeat(cols * 4 - 1));
-            }
-        }
-
-        System.out.println();
-    }
-
-    private void printColumnHeader() {
-        System.out.print("  ");
-        for (int c = 0; c < cols; c++) {
-            System.out.print(c + 1);
-            if (c < cols - 1) {
-                System.out.print("   ");
-            }
-        }
-        System.out.println();
-    }
 }

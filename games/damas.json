@@ -1,0 +1,14 @@
+{
+  "game": "Damas",
+  "board": { "rows": 8, "columns": 8 },
+  "players": { "count": 2, "symbols": ["o", "x"] },
+  "setup": [
+    { "player": 1, "rows": [1, 2, 3], "squares": "DARK" },
+    { "player": 2, "rows": [6, 7, 8], "squares": "DARK" }
+  ],
+  "rules": {
+    "placement": "DIAGONAL",
+    "winCondition": { "type": "ALIGNMENT", "quantity": 8 },
+    "drawCondition": "NONE"
+  }
+}

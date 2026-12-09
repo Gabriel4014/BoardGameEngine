@@ -1,6 +1,9 @@
 package config;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonSyntaxException;
 import exceptions.InvalidConfigurationException;
 
@@ -11,23 +14,26 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /**
- * Responsável por ler o arquivo JSON em UTF-8, desserializar via Gson
- * e validar todas as restrições estruturais e semânticas antes de criar o jogo.
+ * Responsável por ler o arquivo JSON em UTF-8, desserializar via Gson e validar
+ * a estrutura da configuração. Os parâmetros de cada regra são validados pela
+ * {@link GameFactory} ao montar a partida.
  */
 public class GameLoader {
 
-    private final Gson gson = new Gson();
+    private final Gson gson = new GsonBuilder()
+            .registerTypeAdapter(GameConfig.RuleConfig.class,
+                    (JsonDeserializer<GameConfig.RuleConfig>) (json, type, context) -> GameConfig.RuleConfig.fromJson(json))
+            .create();
 
     /**
-     * Carrega e valida um arquivo de configuração JSON.
+     * Carrega e valida a estrutura de um arquivo de configuração JSON.
      *
      * @param configPath caminho para o arquivo {@code .json}
-     * @return instância válida de {@link GameConfig}
-     * @throws InvalidConfigurationException se o arquivo não existir, for inválido ou violar alguma regra
+     * @return instância de {@link GameConfig} estruturalmente válida
+     * @throws InvalidConfigurationException se o arquivo não existir ou for inválido
      */
     public GameConfig load(Path configPath) throws InvalidConfigurationException {
         if (configPath == null) {
@@ -42,6 +48,8 @@ public class GameLoader {
             config = gson.fromJson(reader, GameConfig.class);
         } catch (JsonSyntaxException e) {
             throw new InvalidConfigurationException("JSON malformado em '" + configPath.getFileName() + "': verifique a sintaxe.");
+        } catch (JsonParseException e) {
+            throw new InvalidConfigurationException("Configuração inválida em '" + configPath.getFileName() + "': " + e.getMessage());
         } catch (IOException e) {
             throw new InvalidConfigurationException("Falha ao ler o arquivo '" + configPath.getFileName() + "'.");
         }
@@ -54,14 +62,14 @@ public class GameLoader {
         if (config == null) {
             throw new InvalidConfigurationException("O conteúdo do JSON está vazio ou inválido.");
         }
-
         if (config.getGame() == null || config.getGame().isBlank()) {
             throw new InvalidConfigurationException("O campo 'game' é obrigatório e não pode estar vazio.");
         }
-
         validateBoard(config.getBoard());
         validatePlayers(config.getPlayers());
-        validateRules(config.getRules(), config.getBoard());
+        if (config.getRules() == null) {
+            throw new InvalidConfigurationException("O bloco 'rules' é obrigatório.");
+        }
     }
 
     private void validateBoard(GameConfig.BoardConfig board) throws InvalidConfigurationException {
@@ -99,37 +107,6 @@ public class GameLoader {
             char symbol = trimmed.charAt(0);
             if (!usedSymbols.add(symbol)) {
                 throw new InvalidConfigurationException("Os símbolos dos jogadores devem ser únicos; repetição encontrada: '" + symbol + "'.");
-            }
-        }
-    }
-
-    private void validateRules(GameConfig.RulesConfig rules, GameConfig.BoardConfig board) throws InvalidConfigurationException {
-        if (rules == null) {
-            throw new InvalidConfigurationException("O bloco 'rules' é obrigatório.");
-        }
-
-        String placement = rules.getPlacement();
-        if (!GameFactory.isPlacementRuleKnown(placement)) {
-            throw new InvalidConfigurationException("Regra de posicionamento desconhecida ou ausente: '" + placement + "'.");
-        }
-
-        GameConfig.WinConditionConfig winCondition = rules.getWinCondition();
-        if (winCondition == null || !GameFactory.isWinConditionKnown(winCondition.getType())) {
-            String type = winCondition == null ? "null" : winCondition.getType();
-            throw new InvalidConfigurationException("Condição de vitória desconhecida ou ausente: '" + type + "'.");
-        }
-
-        String normalizedWinType = winCondition.getType().trim().toUpperCase(Locale.ROOT);
-        if ("ALIGNMENT".equals(normalizedWinType)) {
-            int quantity = winCondition.getQuantity();
-            if (quantity <= 0) {
-                throw new InvalidConfigurationException("Para 'ALIGNMENT', 'winCondition.quantity' deve ser maior que zero.");
-            }
-            int maxDimension = Math.max(board.getRows(), board.getColumns());
-            if (quantity > maxDimension) {
-                throw new InvalidConfigurationException(
-                        "A quantidade para alinhamento (" + quantity + ") não pode exceder a maior dimensão do tabuleiro (" + maxDimension + ")."
-                );
             }
         }
     }
